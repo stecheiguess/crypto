@@ -73,8 +73,8 @@ impl Chain {
         return Ok("Blockchain is valid.");
     }
 
-    pub fn validate(&self) -> Result<&str, &str> {
-        Chain::check(&self.chain)
+    pub fn validate_chain(&self) -> Result<&str, &str> {
+        Ok(Chain::check(&self.chain)?)
     }
 
     pub fn replace(&mut self, new_chain: Vec<Block>) -> Option<Vec<Block>> {
@@ -144,7 +144,7 @@ mod tests {
         let mut c: Chain = create().0;
         c.add(DATA);
 
-        assert_eq!(c.validate().unwrap(), "Blockchain is valid.");
+        assert_eq!(c.validate_chain().unwrap(), "Blockchain is valid.");
     }
 
     #[test]
@@ -177,7 +177,7 @@ mod tests {
         c2.add(DATA);
         c2.chain[0].data = "Not foo".to_string(); // ❌ Corrupt Data in Block
 
-        assert_ne!(c1.validate(), c2.validate());
+        assert_ne!(c1.validate_chain(), c2.validate_chain());
         assert_eq!(Chain::check(&c2.chain), Err("Blockchain is not valid."));
     }
 

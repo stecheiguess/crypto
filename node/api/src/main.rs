@@ -74,7 +74,7 @@ async fn main() {
 
 async fn get_chain(State(s): State<AppState>) -> Json<Value> {
     let c = s.c.lock().unwrap();
-    match c.validate() {
+    match c.validate_chain() {
         Ok(_) => {
             let chain = json!(&c.chain);
             Json(chain)
@@ -91,8 +91,6 @@ struct BlockData {
 async fn mine_block(State(s): State<AppState>, Json(data): Json<BlockData>) {
     let mut c = s.c.lock().unwrap();
     c.add(data.data.as_str());
-
-    tokio::spawn(notify_p2p_server(c.chain.clone()));
 
     //Redirect::permanent("/api/chain")
 }
@@ -131,7 +129,6 @@ async fn create_transaction(State(s): State<AppState>, Json(data): Json<Transact
     let mut w = s.w.lock().unwrap();
 
     let t = w.send(&data.receiver, data.amount, &c, &mut p).unwrap();
-    tokio::spawn(notify_p2p_transaction(t));
 }
 
 async fn update_transaction(State(s): State<AppState>, Json(transaction): Json<Transaction>) {
@@ -184,65 +181,7 @@ async fn mine(State(s): State<AppState>) -> Json<Value> {
 
     p.clear();
 
-    tokio::spawn(notify_p2p_server(c.chain.clone()));
-
     Json(json!(block))
 }
 
-// notify
-
-pub async fn notify_p2p_server(chain: Vec<Block>) {
-    let client = Client::new();
-
-    let port: u16 = env::var("API_PORT")
-        .unwrap_or_else(|_| "3001".to_string())
-        .parse()
-        .expect("Invalid API_PORT number");
-
-    let p2p_url = format!("http://127.0.0.1:{}/chain", port + 3000); // Target P2P API
-
-    // Send request to P2P server
-    match client.post(p2p_url).json(&chain).send().await {
-        Ok(response) => {
-            if response.status().is_success() {
-                println!("✅ Successfully notified P2P server.");
-            } else {
-                eprintln!(
-                    "❌ P2P server responded with an error: {}",
-                    response.status()
-                );
-            }
-        }
-        Err(err) => {
-            eprintln!("❌ Failed to notify P2P server: {}", err);
-        }
-    }
-}
-
-pub async fn notify_p2p_transaction(transaction: Transaction) {
-    let client = Client::new();
-
-    let port: u16 = env::var("API_PORT")
-        .unwrap_or_else(|_| "3001".to_string())
-        .parse()
-        .expect("Invalid API_PORT number");
-
-    let p2p_url = format!("http://127.0.0.1:{}/transaction", port + 3000); // Target P2P API
-
-    // Send request to P2P server
-    match client.post(p2p_url).json(&transaction).send().await {
-        Ok(response) => {
-            if response.status().is_success() {
-                println!("✅ Successfully notified P2P server.");
-            } else {
-                eprintln!(
-                    "❌ P2P server responded with an error: {}",
-                    response.status()
-                );
-            }
-        }
-        Err(err) => {
-            eprintln!("❌ Failed to notify P2P server: {}", err);
-        }
-    }
-}
+// TODO: too lazy but have to make signature optional instead of Input for coinbase miner rewards. I'll fix this when i see this message in the future.

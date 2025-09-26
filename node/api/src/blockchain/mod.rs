@@ -24,7 +24,7 @@ pub fn trial() {
 
     //c.chain[2].data = "x".to_owned();
 
-    match c.validate() {
+    match c.validate_chain() {
         Ok(_) => println!("YAY"),
         Err(_) => println!("AWW"),
     }

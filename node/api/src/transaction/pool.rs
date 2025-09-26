@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 
 use super::transaction::Transaction;
 
+// The Transaction Pool.
+
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Pool {
     pub transactions: Vec<Transaction>,
